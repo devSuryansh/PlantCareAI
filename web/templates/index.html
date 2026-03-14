@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlantCare AI</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="card">
+        <h1>PlantCare AI</h1>
+        <p class="subtitle">Upload a plant leaf image to detect disease in real time.</p>
+
+        <form id="predictForm" enctype="multipart/form-data">
+          <label for="image" class="input-label">Leaf Image</label>
+          <input id="image" name="image" type="file" accept="image/*" required />
+          <button type="submit">Predict Disease</button>
+        </form>
+
+        <div id="previewContainer" class="preview hidden">
+          <img id="previewImage" alt="Uploaded plant leaf preview" />
+        </div>
+
+        <section id="result" class="result hidden" aria-live="polite"></section>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById("predictForm");
+      const resultSection = document.getElementById("result");
+      const imageInput = document.getElementById("image");
+      const previewContainer = document.getElementById("previewContainer");
+      const previewImage = document.getElementById("previewImage");
+
+      imageInput.addEventListener("change", () => {
+        const [file] = imageInput.files;
+        if (!file) {
+          previewContainer.classList.add("hidden");
+          return;
+        }
+        previewImage.src = URL.createObjectURL(file);
+        previewContainer.classList.remove("hidden");
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        resultSection.classList.remove("hidden");
+        resultSection.innerHTML = "<p>Analyzing image...</p>";
+
+        const formData = new FormData(form);
+        try {
+          const response = await fetch("/predict", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+          if (!response.ok) {
+            resultSection.innerHTML = `<p class="error">${data.error || "Prediction failed."}</p>`;
+            return;
+          }
+
+          const confidence = (data.confidence * 100).toFixed(2);
+          resultSection.innerHTML = `
+            <h2>Prediction Result</h2>
+            <p><strong>Plant:</strong> ${data.plant}</p>
+            <p><strong>Disease:</strong> ${data.disease}</p>
+            <p><strong>Confidence:</strong> ${confidence}%</p>
+          `;
+        } catch (error) {
+          resultSection.innerHTML = `<p class="error">${error.message}</p>`;
+        }
+      });
+    </script>
+  </body>
+</html>
